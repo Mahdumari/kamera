@@ -1,0 +1,756 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#000000">
+<title>Kamera Liquid Glass</title>
+<style>
+:root{--y:#ffd60a;--spring:cubic-bezier(.34,1.56,.64,1);--sab:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));--sat:var(--safe-area-inset-top,env(safe-area-inset-top,0px))}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{height:100%;background:#000;color:#fff;overflow:hidden;font:15px/1.3 -apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",system-ui,sans-serif}
+#app{position:relative;width:100%;max-width:440px;height:100%;height:100dvh;margin:auto;overflow:hidden;background:#000}
+#view{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+
+/* ===== Liquid Glass ===== */
+.glass{--mx:30%;--my:0%;position:relative;background:linear-gradient(135deg,rgba(255,255,255,.16),rgba(255,255,255,.04) 45%,rgba(255,255,255,.1)),rgba(20,20,24,.28);
+  -webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);border:1px solid rgba(255,255,255,.3);
+  box-shadow:0 8px 28px rgba(0,0,0,.35),inset 0 1px 1px rgba(255,255,255,.45),inset 0 -6px 14px rgba(255,255,255,.06)}
+.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(120px 70px at var(--mx) var(--my),rgba(255,255,255,.3),transparent 70%)}
+.press{transition:transform .45s var(--spring),background .3s,color .3s,opacity .3s,border-radius .4s var(--spring)}
+.press:active{transform:scale(.95);transition-duration:.08s}
+
+#top{position:absolute;top:calc(10px + var(--sat));left:12px;right:12px;display:flex;justify-content:space-between;padding:6px;border-radius:32px;z-index:5}
+.ic{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;position:relative}
+.ic svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ic.on{color:var(--y);background:rgba(255,214,10,.16)}
+.ic small{position:absolute;bottom:2px;font-size:8px;font-weight:700}
+#liveBtn{width:62px;border-radius:22px;font-size:12px;font-weight:700;letter-spacing:.5px}
+
+#status{position:absolute;top:calc(76px + var(--sat));left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:8px;z-index:4;pointer-events:none}
+.pill{padding:6px 12px;border-radius:20px;font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px;animation:pop .45s var(--spring)}
+@keyframes pop{from{opacity:0;transform:scale(.6)}}
+#liveBadge{color:#000;background:var(--y);border-radius:6px;padding:3px 8px;font-size:11px;font-weight:800}
+#liveBadge.capturing{animation:pulse .6s infinite alternate}
+@keyframes pulse{to{transform:scale(1.18);box-shadow:0 0 22px var(--y)}}
+#stabPill{color:var(--y)}
+#recPill i{width:8px;height:8px;border-radius:50%;background:#ff453a;animation:blink 1s infinite alternate}
+@keyframes blink{to{opacity:.2}}
+#nightPill{color:var(--y);pointer-events:auto}
+#nightPill.off{color:#fff;opacity:.7}
+
+#bottom{position:absolute;left:6px;right:6px;bottom:calc(6px + var(--sab));padding:12px 16px 16px;border-radius:44px 44px 48px 48px;z-index:5}
+#panelWrap{position:absolute;left:6px;right:6px;z-index:4;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+#panelWrap>*{pointer-events:auto}
+.panel{width:100%;border-radius:26px;padding:10px 14px;animation:morph .5s var(--spring)}
+@keyframes morph{from{opacity:0;transform:translateY(18px) scale(.9,.7);filter:blur(8px)}}
+#zoom{display:flex;gap:4px;padding:4px;border-radius:30px}
+#zoom button{width:36px;height:36px;border-radius:50%;font-size:12px;font-weight:700}
+#zoom button.on{background:rgba(0,0,0,.45);color:var(--y)}
+
+#filters{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none}
+#filters button{flex:0 0 auto;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:5px}
+#filters i{width:50px;height:50px;border-radius:16px;border:2px solid transparent;background:linear-gradient(160deg,#6ab7ff,#f5b97a 55%,#3f8f58)}
+#filters .on{color:var(--y)}#filters .on i{border-color:var(--y)}
+
+.row{display:grid;grid-template-columns:48px 1fr 66px;align-items:center;gap:8px;font-size:12px;min-height:34px}
+.row label{opacity:.7;font-weight:600}.row output{text-align:right;color:var(--y);font-variant-numeric:tabular-nums}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:4px;background:rgba(255,255,255,.22);box-shadow:inset 0 1px 2px #0006}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:20px;margin-top:-7px;border-radius:12px;background:rgba(255,255,255,.85);border:1px solid #fff;box-shadow:0 3px 10px #0008,inset 0 -3px 6px #9cf8;transition:transform .35s var(--spring)}
+input[type=range]:active::-webkit-slider-thumb{transform:scale(1.3,1.15);background:rgba(255,255,255,.4)}
+input[type=range]::-moz-range-track{height:6px;border-radius:4px;background:#fff4}
+input[type=range]::-moz-range-thumb{width:28px;height:18px;border-radius:10px;background:#fffd;border:0}
+.chips{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;justify-content:center}
+.chips button{padding:6px 10px;border-radius:16px;font-size:11px;font-weight:700;background:rgba(255,255,255,.12)}
+.chips button.on{background:var(--y);color:#000}
+.note{font-size:10px;opacity:.65;text-align:center;margin-top:5px}
+
+#modes{position:relative;overflow:hidden;height:34px;touch-action:none}
+#modeTrack{position:absolute;left:50%;display:flex;transition:transform .5s var(--spring)}
+#modeTrack button{width:76px;height:32px;font-size:12px;font-weight:700;letter-spacing:.6px;position:relative;opacity:.75}
+#modeTrack button.on{color:var(--y);opacity:1}
+#modePill{position:absolute;left:calc(50% - 37px);top:1px;width:74px;height:30px;border-radius:18px;background:rgba(255,255,255,.14);box-shadow:inset 0 1px 1px #fff6;transition:transform .4s var(--spring)}
+#modePill.morph{transform:scale(1.35,.82)}
+#controls{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
+#thumb,#flip{width:56px;height:56px;border-radius:18px;overflow:hidden;display:grid;place-items:center}
+#flip{border-radius:50%}
+#thumb img{width:100%;height:100%;object-fit:cover;animation:pop .5s var(--spring)}
+#shutter{width:80px;height:80px;border-radius:50%;border:4px solid rgba(255,255,255,.9);padding:4px;position:relative}
+#shutter span{display:block;width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 35% 25%,#fff,#e9eef5 60%,#cdd6e2);box-shadow:inset 0 -4px 10px #0002;transition:all .35s var(--spring)}
+#shutter.video span{background:#ff453a;box-shadow:inset 0 2px 6px #fff6}
+#shutter.rec span{transform:scale(.55);border-radius:10px}
+#shutter:disabled{opacity:.5}
+.ripple{position:absolute;inset:-4px;border-radius:50%;pointer-events:none;border:2px solid #fffc;background:radial-gradient(circle,transparent 45%,#fff5);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);animation:ripple .7s ease-out forwards}
+@keyframes ripple{to{transform:scale(2.1);opacity:0}}
+
+.overlay{position:absolute;inset:0;pointer-events:none;z-index:3}
+#flash{background:#fff;opacity:0;z-index:8}
+#fade{-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);background:#fff1;opacity:0;transition:opacity .35s}
+#toast{position:absolute;top:42%;left:50%;transform:translate(-50%,-50%);z-index:9;padding:10px 18px;border-radius:24px;font-weight:600;pointer-events:none;opacity:0;transition:opacity .3s;white-space:nowrap}
+#toast.show{opacity:1}
+#processing{position:absolute;inset:0;z-index:9;display:grid;place-items:center;background:#0005}
+#processing>div{padding:24px 28px;border-radius:32px;text-align:center;font-weight:600;width:270px;animation:pop .5s var(--spring)}
+.spin{width:46px;height:46px;margin:0 auto 14px;border-radius:50%;border:4px solid #fff3;border-top-color:var(--y);animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+progress{width:100%;height:5px;margin-top:12px;accent-color:var(--y)}
+
+#gallery{position:absolute;inset:0;z-index:20;background:#000e;display:flex;flex-direction:column;padding:calc(10px + var(--sat)) 10px calc(10px + var(--sab));transform-origin:36px calc(100% - 50px);transition:transform .5s var(--spring),opacity .3s,border-radius .5s}
+#gallery.closed{transform:scale(.08);opacity:0;pointer-events:none;border-radius:60px}
+.gbar{display:flex;justify-content:space-between;align-items:center;padding:6px;border-radius:30px;gap:6px}
+.gbar button{padding:10px 15px;border-radius:22px;font-weight:600;font-size:13px}
+#stage{flex:1;min-height:0;position:relative;margin:10px 0;display:grid;place-items:center;touch-action:none}
+#stage img,#stage video,#stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;border-radius:20px}
+#stage img{pointer-events:none}
+#gLive{position:absolute;left:10px;top:10px;z-index:2}
+#meta{font-size:12px;opacity:.7;text-align:center;margin-bottom:8px}
+#strip{display:flex;gap:6px;overflow-x:auto;margin-bottom:8px;min-height:48px}
+#strip img{width:46px;height:46px;object-fit:cover;border-radius:10px;opacity:.5;flex:0 0 auto}
+#strip img.on{opacity:1;outline:2px solid #fff;outline-offset:-2px}
+
+#start{position:absolute;inset:0;z-index:30;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 20% 20%,#35508a,transparent 55%),radial-gradient(circle at 80% 75%,#7b3f68,transparent 55%),#08080c}
+#start>div{padding:30px 24px;border-radius:36px;text-align:center}
+#start h1{font-size:26px;margin-bottom:8px}#start p{opacity:.75;margin-bottom:20px}
+#start button{display:block;width:100%;padding:14px;border-radius:26px;font-weight:700;margin-top:10px}
+#startErr{color:var(--y);font-size:12px;margin-top:12px}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="view"></canvas>
+  <div id="fade" class="overlay"></div>
+
+  <header id="top" class="glass">
+    <button class="ic press" id="flashBtn" aria-label="Flash"><svg viewBox="0 0 24 24"><path d="M13 2 5 14h6l-1 8 9-13h-6z"/></svg><small>OFF</small></button>
+    <button class="ic press" id="nightBtn" aria-label="Night mode"><svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg></button>
+    <button class="ic press" id="liveBtn" aria-label="Live photo">LIVE</button>
+    <button class="ic press" id="stabBtn" aria-label="Stabilisasi" hidden><svg viewBox="0 0 24 24"><path d="M8 5l12 3-4 11-12-3zM2 8l1-4 4-1M22 16l-1 4-4 1"/></svg></button>
+    <button class="ic press" id="filterBtn" aria-label="Filter"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.500" r="5.500"/><circle cx="8.500" cy="15" r="5.500"/><circle cx="15.500" cy="15" r="5.500"/></svg></button>
+  </header>
+
+  <div id="status">
+    <div id="liveBadge" hidden>LIVE</div>
+    <button id="nightPill" class="pill glass press" hidden></button>
+    <div id="stabPill" class="pill glass" hidden>◎ Cinematic Stabilization Active</div>
+    <div id="recPill" class="pill glass" hidden><i></i><span id="recTime">00:00</span></div>
+  </div>
+
+  <div id="panelWrap">
+    <div id="zoom" class="glass"><button class="press on" data-z="1">1×</button><button class="press" data-z="2">2×</button><button class="press" data-z="4">4×</button></div>
+    <div id="filterPanel" class="panel glass" hidden><div id="filters"></div></div>
+    <div id="nightPanel" class="panel glass" hidden>
+      <div class="row"><label>Durasi</label><input id="nightDur" type="range" min="1" max="5" step="1" value="3"><output id="nightOut">3 s</output></div>
+    </div>
+    <div id="proPanel" class="panel glass" hidden>
+      <div class="row"><label>ISO</label><input id="iso" type="range" min="100" max="3200" step="50" value="400"><output></output></div>
+      <div class="row"><label>S</label><input id="shut" type="range" min="0" max="13" step="1" value="7"><output></output></div>
+      <div class="row"><label>WB</label><input id="wb" type="range" min="2500" max="8000" step="100" value="5500"><output></output></div>
+      <div class="row"><label>Fokus</label><input id="focus" type="range" min="0" max="100" value="50" disabled><output></output></div>
+      <div class="chips">
+        <button class="press on" id="afBtn">AF</button>
+        <button class="press on" data-fmt="jpeg">JPEG</button><button class="press" data-fmt="raw">ProRAW*</button>
+        <button class="press on" data-mp="12">12MP</button><button class="press" data-mp="24">24MP</button><button class="press" data-mp="48">48MP</button>
+      </div>
+      <div class="note" id="proNote"></div>
+    </div>
+  </div>
+
+  <footer id="bottom" class="glass">
+    <nav id="modes"><div id="modePill"></div><div id="modeTrack"></div></nav>
+    <div id="controls">
+      <button id="thumb" class="glass press" aria-label="Galeri"></button>
+      <button id="shutter" class="press" aria-label="Shutter"><span></span></button>
+      <button id="flip" class="ic glass press" aria-label="Ganti kamera"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 0 1 14-4l2 2M20 4v5h-5M20 13a8 8 0 0 1-14 4l-2-2M4 20v-5h5"/></svg></button>
+    </div>
+  </footer>
+
+  <div id="flash" class="overlay"></div>
+  <div id="toast" class="glass"></div>
+  <div id="processing" hidden><div class="glass"><div class="spin"></div><span id="procText">Processing Night Mode...</span><progress id="procBar" max="1" value="0"></progress></div></div>
+
+  <section id="gallery" class="closed">
+    <div class="gbar glass"><button class="press" id="gClose">‹ Kamera</button><span id="gCount"></span><button class="press" id="gDelete">Hapus</button></div>
+    <div id="stage"></div>
+    <div id="meta"></div>
+    <div id="strip"></div>
+    <div class="gbar glass"><button class="press" id="gSave">Simpan foto/video</button><button class="press" id="gSaveLive">Simpan klip Live</button></div>
+  </section>
+
+  <div id="start"><div class="glass">
+    <h1>Kamera</h1><p>Liquid Glass camera. Izinkan akses kamera untuk memulai.</p>
+    <button class="glass press" id="startCam">Mulai Kamera</button>
+    <button class="press" id="startDemo">Mode Demo (tanpa kamera)</button>
+    <div id="startErr"></div>
+  </div></div>
+</div>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const mkCanvas = (w, h) => Object.assign(document.createElement('canvas'), {width: w, height: h});
+
+const MODES = ['PHOTO','VIDEO','LIVE','NIGHT','PRO','PORTRAIT'];
+const FILTERS = ['Original','Vivid','Warm','Cool','Mono','Noire','Cinematic'];
+const SWATCH = ['none','saturate(1.8) contrast(1.1)','sepia(.45) saturate(1.4)','hue-rotate(20deg) saturate(.9) brightness(1.05)','grayscale(1)','grayscale(1) contrast(1.8) brightness(.75)','contrast(1.2) saturate(.8) hue-rotate(-12deg)'];
+const SHUTTERS = [8000,4000,2000,1000,500,250,125,60,30,15,8,4,2,1];
+
+const S = {mode:'PHOTO', live:false, stab:true, flash:0, filter:0, prevFilter:0, filterAt:0, zoom:1,
+  facing:'environment', demo:false, stream:null, dark:false, nightUser:null, luma:128,
+  af:true, fmt:'jpeg', mp:12, hw:{}, busy:false, rec:null, items:[], cur:0, focusPt:[.5,.45]};
+
+/* ================= WebGL renderer ================= */
+const VS = `attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}`;
+const FS = `precision mediump float;varying vec2 v;uniform sampler2D tex;
+uniform vec2 cover,offset,px,fpt;uniform float mirror,zoom,fA,fB,mixv,ev,temp,grain,blur,portrait,denoise,sharp,lift,seed,bs;
+float L(vec3 c){return dot(c,vec3(.299,.587,.114));}
+vec3 filt(vec3 c,float f){
+  float l=L(c);
+  if(f<.5)return c;
+  if(f<1.5)return (mix(vec3(l),c,1.45)-.5)*1.12+.5;
+  if(f<2.5)return mix(vec3(l),c,1.1)*vec3(1.12,1.02,.86)+vec3(.02,.01,0.);
+  if(f<3.5)return c*vec3(.88,1.,1.14)+vec3(0.,.005,.02);
+  if(f<4.5)return vec3(l);
+  if(f<5.5)return vec3((l-.5)*1.6+.44)*(1.-.55*smoothstep(.25,.8,distance(v,vec2(.5))));
+  vec3 t=mix(vec3(.82,1.02,1.12),vec3(1.14,1.,.84),smoothstep(.2,.8,l));
+  return ((mix(vec3(l),c,.88)*t)-.5)*1.12+.5;
+}
+void main(){
+  vec2 q=(v-.5)*cover/zoom;q.x*=mirror;
+  vec2 uv=q+.5+offset;
+  vec3 c=texture2D(tex,uv).rgb;
+  float b=blur;
+  if(portrait>.5){vec2 d=(v-fpt)/vec2(.34,.22);b+=smoothstep(.85,1.5,length(d))*11.;}
+  b*=bs;
+  if(b>.05){vec3 s=c;float n=1.;
+    for(int i=0;i<24;i++){float a=float(i)*2.39996,r=sqrt((float(i)+1.)/24.)*b;s+=texture2D(tex,uv+vec2(cos(a),sin(a))*r*px).rgb;n+=1.;}
+    c=s/n;}
+  if(denoise>0.||sharp>0.){
+    vec3 s=vec3(0.),w=c;float tw=1.;
+    for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++){vec3 k=texture2D(tex,uv+vec2(float(x),float(y))*px*1.3).rgb;s+=k;
+      float g=exp(-dot(k-c,k-c)*40.);w+=k*g;tw+=g;}
+    vec3 detail=c-s/9.;c=mix(c,w/tw,denoise)+detail*sharp;}
+  if(lift>0.){c=mix(c,pow(max(c,0.),vec3(.62))*1.08,lift);}
+  c*=exp2(ev);
+  c*=vec3(1.+temp*.22,1.+temp*.03,1.-temp*.25);
+  c=mix(filt(c,fA),filt(c,fB),mixv);
+  c+=(fract(sin(dot(v*1000.+seed,vec2(12.9898,78.233)))*43758.5453)-.5)*grain;
+  gl_FragColor=vec4(clamp(c,0.,1.),1.);
+}`;
+
+function createRenderer(canvas) {
+  const gl = canvas.getContext('webgl', {antialias:false, preserveDrawingBuffer:true});
+  if (!gl) throw new Error('WebGL tidak didukung browser ini');
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  const pr = gl.createProgram();
+  gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS));
+  gl.linkProgram(pr); gl.useProgram(pr);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER, gl.LINEAR],[gl.TEXTURE_MAG_FILTER, gl.LINEAR]])
+    gl.texParameteri(gl.TEXTURE_2D, k, v);
+  const U = {};
+  return {gl, draw(src, u) {
+    gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, src);
+    for (const k in u) { const l = U[k] ?? (U[k] = gl.getUniformLocation(pr, k));
+      Array.isArray(u[k]) ? gl.uniform2fv(l, u[k]) : gl.uniform1f(l, u[k]); }
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }};
+}
+
+/* ================= Sumber gambar ================= */
+const video = Object.assign(document.createElement('video'), {muted:true, playsInline:true, autoplay:true});
+video.setAttribute('playsinline', '');
+const demo = mkCanvas(720, 1280), dctx = demo.getContext('2d');
+function drawDemo(t) {
+  const c = dctx, jx = Math.sin(t/70)*9 + Math.sin(t/43)*5, jy = Math.cos(t/55)*8;
+  c.save(); c.translate(jx, jy);
+  const g = c.createLinearGradient(0,0,0,1280); g.addColorStop(0,'#2b5da8'); g.addColorStop(.55,'#f2a065'); g.addColorStop(1,'#203a2c');
+  c.fillStyle = g; c.fillRect(-30,-30,780,1340);
+  c.fillStyle = '#ffe6a3'; c.beginPath(); c.arc(520,420,80,0,7); c.fill();
+  for (let i=0;i<9;i++){ c.fillStyle = i%2?'#27483a':'#1b332b'; c.beginPath(); c.moveTo(i*95-90,980); c.lineTo(i*95+20,640+(i%3)*60); c.lineTo(i*95+130,980); c.fill(); }
+  c.fillStyle='#17231f'; c.fillRect(-30,960,780,350);
+  c.fillStyle='#e5484d'; c.beginPath(); c.arc(360+Math.sin(t/600)*120,850,70,0,7); c.fill();
+  c.fillStyle='#fff'; c.font='600 34px system-ui'; c.textAlign='center'; c.fillText('MODE DEMO',360,1060);
+  c.restore();
+}
+const source = () => S.demo ? demo : video;
+const srcSize = () => S.demo ? [720,1280] : [video.videoWidth, video.videoHeight];
+const ready = () => S.demo || (video.readyState >= 2 && video.videoWidth > 0);
+
+async function startCamera() {
+  if (!navigator.mediaDevices?.getUserMedia) throw new Error('Kamera butuh HTTPS atau localhost.');
+  S.stream?.getTracks().forEach(t => t.stop());
+  S.stream = await navigator.mediaDevices.getUserMedia({audio:false, video:{facingMode:{ideal:S.facing}, width:{ideal:3840}, height:{ideal:2160}}});
+  video.srcObject = S.stream; await video.play(); S.demo = false;
+  const caps = S.stream.getVideoTracks()[0].getCapabilities?.() || {};
+  S.hw = {torch:!!caps.torch, iso:caps.iso, exposureTime:caps.exposureTime, colorTemperature:caps.colorTemperature,
+          focusDistance:caps.focusDistance, caps};
+  updatePro();
+}
+
+/* ================= Stabilisasi (EIS) ================= */
+const MW = 96, MH = 72, motionCtx = mkCanvas(MW, MH).getContext('2d', {willReadFrequently:true});
+const eis = {prev:null, path:[0,0], smooth:[0,0], off:[0,0]};
+function resetEIS(){ eis.prev=null; eis.path=[0,0]; eis.smooth=[0,0]; eis.off=[0,0]; }
+function grayFrame() {
+  motionCtx.drawImage(source(), 0, 0, MW, MH);
+  const d = motionCtx.getImageData(0,0,MW,MH).data, g = new Uint8Array(MW*MH);
+  for (let i=0;i<g.length;i++) g[i] = (d[i*4]*3 + d[i*4+1]*6 + d[i*4+2]) / 10;
+  return g;
+}
+/* Block matching: pergeseran global g terhadap p (satuan piksel kecil, sub-piksel) */
+function motion(g, p, R = 6) {
+  const N = 2*R+1, cost = new Float32Array(N*N);
+  let best = Infinity, bx = 0, by = 0;
+  for (let dy=-R;dy<=R;dy++) for (let dx=-R;dx<=R;dx++) {
+    let s = 0;
+    for (let y=R;y<MH-R;y+=2) for (let x=R;x<MW-R;x+=2) s += Math.abs(g[y*MW+x] - p[(y-dy)*MW+x-dx]);
+    cost[(dy+R)*N+dx+R] = s;
+    const biased = s * (1 + .004*(Math.abs(dx)+Math.abs(dy)));
+    if (biased < best) { best = biased; bx = dx; by = dy; }
+  }
+  const sub = (a,b,c) => { const den = a - 2*b + c; return den > 0 ? clamp(.5*(a-c)/den, -.5, .5) : 0; };
+  const at = (x,y) => cost[(y+R)*N+x+R];
+  return [bx + (Math.abs(bx)<R ? sub(at(bx-1,by), at(bx,by), at(bx+1,by)) : 0),
+          by + (Math.abs(by)<R ? sub(at(bx,by-1), at(bx,by), at(bx,by+1)) : 0)];
+}
+function stabilize() {
+  const g = grayFrame(), p = eis.prev; eis.prev = g; if (!p) return;
+  const [mx, my] = motion(g, p);
+  [mx/MW, my/MH].forEach((m,i) => {
+    eis.path[i] += m;
+    eis.smooth[i] += (eis.path[i] - eis.smooth[i]) * .08;
+    eis.off[i] = clamp(eis.path[i] - eis.smooth[i], -.045, .045);
+    eis.smooth[i] = eis.path[i] - eis.off[i];
+  });
+}
+
+/* ================= Parameter render ================= */
+const isStab = () => S.mode === 'VIDEO' && S.stab;
+const nightOn = () => S.mode === 'NIGHT' || (['PHOTO','LIVE'].includes(S.mode) && (S.nightUser ?? S.dark));
+
+function uniforms(w, h) {
+  const [sw, sh] = srcSize(), ra = w/h, sa = sw/sh;
+  const u = {cover: sa > ra ? [ra/sa, 1] : [1, sa/ra], offset: isStab() ? [...eis.off] : [0,0],
+    px:[1/sw, 1/sh], fpt:S.focusPt, bs: Math.max(sw,sh)/1100, mirror: S.facing==='user' && !S.demo ? -1 : 1,
+    zoom: S.zoom * (isStab() ? 1.11 : 1), fA:S.prevFilter, fB:S.filter,
+    mixv: clamp((performance.now()-S.filterAt)/450, 0, 1),
+    ev:0, temp:0, grain:0, blur:0, portrait: S.mode==='PORTRAIT' ? 1 : 0, denoise:0, sharp:0, lift:0, seed: Math.random()*100};
+  if (S.mode === 'PRO') {
+    const iso = +$('#iso').value, den = SHUTTERS[+$('#shut').value];
+    // Simulasi hanya untuk kontrol yang tidak didukung hardware
+    if (!S.hw.iso) { u.ev += Math.log2(iso/400)*.55; u.grain = Math.max(0, iso-400)/2800*.14; }
+    if (!S.hw.exposureTime) u.ev += clamp(Math.log2(60/den)*.35, -2.4, 2);
+    if (!S.hw.colorTemperature) u.temp = clamp((+$('#wb').value - 5500)/3000, -1, 1);
+    if (!S.hw.focusDistance && !S.af) u.blur = Math.abs(+$('#focus').value - 50)/50*10;
+  }
+  return u;
+}
+
+/* ================= Loop utama ================= */
+const view = $('#view'); let R, lastT = 0, lastLuma = 0, lastLive = 0;
+const ring = []; let collecting = null;
+const liveCanvas = mkCanvas(2,2), liveCtx = liveCanvas.getContext('2d');
+const lumaCtx = mkCanvas(24,24).getContext('2d', {willReadFrequently:true});
+
+function resize() {
+  if (S.rec) return;                       // ukuran dikunci selama merekam
+  const k = Math.min(devicePixelRatio || 1, 1600 / view.clientHeight);
+  view.width = Math.round(view.clientWidth*k/2)*2; view.height = Math.round(view.clientHeight*k/2)*2;
+}
+function placePanels(){ $('#panelWrap').style.bottom = ($('#app').clientHeight - $('#bottom').offsetTop + 8) + 'px'; }
+
+function loop(t) {
+  requestAnimationFrame(loop);
+  if (t - lastT < 30 || !$('#gallery').classList.contains('closed')) return;
+  lastT = t;
+  if (S.demo) drawDemo(t);
+  if (!ready()) return;
+  if (isStab()) stabilize();
+  R.draw(source(), uniforms(view.width, view.height));
+
+  if (t - lastLuma > 500) {                // deteksi cahaya gelap (dengan histeresis)
+    lastLuma = t; lumaCtx.drawImage(source(),0,0,24,24);
+    const d = lumaCtx.getImageData(0,0,24,24).data; let s = 0;
+    for (let i=0;i<d.length;i+=4) s += .299*d[i] + .587*d[i+1] + .114*d[i+2];
+    S.luma = s/576;
+    const dark = S.dark ? S.luma < 70 : S.luma < 52;
+    if (dark !== S.dark) { S.dark = dark; if (!dark) S.nightUser = null; syncUI(); }
+  }
+  const wantLive = (S.live && S.mode === 'PHOTO') || S.mode === 'LIVE';
+  if (wantLive && t - lastLive > 65) {     // buffer berputar ±15 fps
+    lastLive = t;
+    const w = 480, h = Math.round(480*view.height/view.width);
+    if (liveCanvas.width !== w || liveCanvas.height !== h) { liveCanvas.width = w; liveCanvas.height = h; }
+    liveCtx.drawImage(view,0,0,w,h);
+    createImageBitmap(liveCanvas).then(bmp => {
+      const f = {t, bmp};
+      if (collecting) collecting.push(f);
+      else { ring.push(f); while (ring.length && t - ring[0].t > 1500) ring.shift().bmp.close(); }
+    });
+  }
+}
+
+/* ================= Pengambilan foto ================= */
+let capCanvas, capR;
+function captureSize() {
+  const [sw, sh] = srcSize(), ra = view.width/view.height;
+  let w = sw/sh > ra ? sh*ra : sw, h = w/ra;                    // area yang terlihat
+  const target = S.mode === 'PRO' ? S.mp*1e6 : Math.min(w*h, 12e6);
+  const max = Math.min(4096, capR.gl.getParameter(capR.gl.MAX_TEXTURE_SIZE));
+  let k = Math.sqrt(Math.min(target, 16e6)/(w*h));              // batas aman canvas mobile
+  k = Math.min(k, max/Math.max(w,h));
+  return [Math.round(w*k), Math.round(h*k)];
+}
+function render(src, u, w, h) {
+  capCanvas.width = w; capCanvas.height = h; capR.draw(src, u);
+  return capCanvas;
+}
+const toBlob = (c, type='image/jpeg', q=.93) => new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('Gagal membuat gambar')), type, q));
+
+/* Night mode: rata-rata banyak frame (kurangi noise) lalu terangkan + denoise + sharpen */
+async function nightStack(seconds) {
+  const [sw, sh] = srcSize(), k = Math.min(1, 1600/Math.max(sw,sh));
+  const w = Math.round(sw*k), h = Math.round(sh*k), c = mkCanvas(w,h), x = c.getContext('2d', {willReadFrequently:true});
+  const acc = new Float32Array(w*h*3); let n = 0; const t0 = performance.now();
+  let ref = null;
+  do {
+    if (S.demo) drawDemo(performance.now());
+    const g = grayFrame(); ref ??= g;
+    const [mx, my] = motion(g, ref, 10);           // selaraskan ke frame pertama (anti-bayang)
+    x.drawImage(source(),0,0,w,h);
+    x.drawImage(source(), -mx*w/MW, -my*h/MH, w, h);
+    const d = x.getImageData(0,0,w,h).data;
+    for (let i=0,j=0;i<d.length;i+=4) { acc[j++]+=d[i]; acc[j++]+=d[i+1]; acc[j++]+=d[i+2]; }
+    n++;
+    $('#procBar').value = (performance.now()-t0)/(seconds*1000);
+    await sleep(90);
+  } while (performance.now() - t0 < seconds*1000);
+  const img = x.createImageData(w,h);
+  for (let i=0,j=0;i<img.data.length;i+=4) { img.data[i]=acc[j++]/n; img.data[i+1]=acc[j++]/n; img.data[i+2]=acc[j++]/n; img.data[i+3]=255; }
+  x.putImageData(img,0,0);
+  return {canvas:c, frames:n};
+}
+
+async function takePhoto() {
+  const night = nightOn(), live = !night && (S.mode === 'LIVE' || (S.mode === 'PHOTO' && S.live));
+  const useFlash = S.mode !== 'NIGHT' && (S.flash === 1 || (S.flash === 2 && S.dark));
+  const track = S.stream?.getVideoTracks()[0];
+  if (useFlash) {
+    if (!S.demo && S.hw.torch) { await track.applyConstraints({advanced:[{torch:true}]}).catch(()=>{}); await sleep(350); }
+    else { $('#flash').style.opacity = 1; await sleep(300); }
+  }
+  const [w,h] = captureSize();
+  const info = [S.mode, FILTERS[S.filter]];
+  let src = source(), u;
+  if (night) {
+    const secs = +$('#nightDur').value;
+    $('#procText').textContent = 'Processing Night Mode...'; $('#procBar').value = 0; $('#processing').hidden = false;
+    const res = await nightStack(secs); src = res.canvas;
+    u = uniforms(w,h); Object.assign(u, {lift: clamp((110-S.luma)/80, .25, 1), denoise:.75, sharp:.45, mixv:1, px:[1/src.width, 1/src.height]});
+    info.push(`Night ${secs}s · ${res.frames} frame`);
+  } else { u = uniforms(w,h); u.mixv = 1; }
+  render(src, u, w, h);
+  const raw = S.mode === 'PRO' && S.fmt === 'raw';
+  const pending = toBlob(capCanvas, raw ? 'image/png' : 'image/jpeg');
+  if (!useFlash) { const f = $('#flash'); f.animate([{opacity:0},{opacity:.55},{opacity:0}], 220); }
+  let frames = null;
+  if (live) {                              // 1,5 dtk sebelum + 1,5 dtk sesudah
+    const before = ring.splice(0); collecting = [];
+    $('#liveBadge').classList.add('capturing');
+    await sleep(1500);
+    frames = before.concat(collecting); collecting = null;
+    $('#liveBadge').classList.remove('capturing');
+  }
+  const blob = await pending;
+  if (useFlash) { $('#flash').style.opacity = 0; if (S.hw.torch && !S.demo) track.applyConstraints({advanced:[{torch:false}]}).catch(()=>{}); }
+  info.push(`${w}×${h} (${(w*h/1e6).toFixed(1)}MP)`, raw ? 'PNG lossless' : 'JPEG');
+  addItem({type:'photo', blob, url:URL.createObjectURL(blob), frames, info:info.join(' · '), ext: raw ? 'png' : 'jpg'});
+}
+
+/* ================= Video ================= */
+async function toggleRecord() {
+  if (S.rec) { S.rec.stop(); return; }
+  if (!window.MediaRecorder || !view.captureStream) return toast('Rekam video tidak didukung');
+  const stream = view.captureStream(30); let mic = null;
+  if (!S.demo) mic = await navigator.mediaDevices.getUserMedia({audio:true}).catch(() => null);
+  mic?.getAudioTracks().forEach(t => stream.addTrack(t));
+  const mime = ['video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(m => MediaRecorder.isTypeSupported(m));
+  const rec = new MediaRecorder(stream, mime ? {mimeType:mime, videoBitsPerSecond:8e6} : undefined), chunks = [];
+  const stabUsed = S.stab, t0 = Date.now();
+  rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+  const timer = setInterval(() => { const s = Math.floor((Date.now()-t0)/1000);
+    $('#recTime').textContent = String(s/60|0).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); }, 250);
+  rec.onstop = () => {
+    clearInterval(timer); stream.getTracks().forEach(t => t.stop()); mic?.getTracks().forEach(t => t.stop());
+    S.rec = null; syncUI(); resize();
+    const blob = new Blob(chunks, {type: rec.mimeType || 'video/webm'});
+    const poster = mkCanvas(240, Math.round(240*view.height/view.width)); poster.getContext('2d').drawImage(view,0,0,poster.width,poster.height);
+    addItem({type:'video', blob, url:URL.createObjectURL(blob), poster:poster.toDataURL('image/jpeg'),
+      info:`VIDEO · ${FILTERS[S.filter]} · Stabilisasi ${stabUsed?'ON':'OFF'}`, ext: blob.type.includes('mp4') ? 'mp4' : 'webm'});
+  };
+  S.rec = rec; $('#recTime').textContent = '00:00'; rec.start(); syncUI();
+}
+
+/* ================= UI ================= */
+let toastTimer;
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),1600); }
+const buzz = () => navigator.vibrate?.(8);
+
+function syncUI() {
+  const m = S.mode, live = m === 'LIVE' || (m === 'PHOTO' && S.live), night = nightOn();
+  $('#liveBtn').classList.toggle('on', live);
+  $('#liveBtn').hidden = ['VIDEO','NIGHT','PRO','PORTRAIT'].includes(m);
+  $('#liveBadge').hidden = !live || night;
+  $('#stabBtn').hidden = m !== 'VIDEO';
+  $('#stabBtn').classList.toggle('on', S.stab);
+  $('#stabPill').hidden = !isStab();
+  $('#recPill').hidden = !S.rec;
+  $('#nightBtn').classList.toggle('on', night);
+  const pill = $('#nightPill'), show = ['PHOTO','LIVE','NIGHT'].includes(m) && (night || S.dark);
+  pill.hidden = !show; pill.classList.toggle('off', !night);
+  pill.textContent = night ? `☾ Night ${$('#nightDur').value}s` : '☾ Night mati';
+  $('#nightPanel').hidden = !night || !$('#filterPanel').hidden;
+  $('#proPanel').hidden = m !== 'PRO' || !$('#filterPanel').hidden;
+  $('#zoom').hidden = m === 'PRO' || !$('#filterPanel').hidden;
+  $('#filterBtn').classList.toggle('on', S.filter > 0);
+  $('#shutter').classList.toggle('video', m === 'VIDEO');
+  $('#shutter').classList.toggle('rec', !!S.rec);
+  $('#flip').disabled = !!S.rec;
+  placePanels();
+}
+
+function glassFade(){ const f=$('#fade'); f.style.opacity=1; setTimeout(()=>f.style.opacity=0,180); }
+function setMode(m) {
+  if (S.rec || S.busy || !MODES.includes(m)) return;
+  const changed = m !== S.mode; S.mode = m;
+  const i = MODES.indexOf(m);
+  $('#modeTrack').style.transform = `translateX(${-(i*76+38)}px)`;
+  $$('#modeTrack button').forEach((b,j) => b.classList.toggle('on', i===j));
+  if (changed) { const p=$('#modePill'); p.classList.add('morph'); setTimeout(()=>p.classList.remove('morph'),180); glassFade(); buzz(); resetEIS(); }
+  $('#filterPanel').hidden = true;
+  if (m === 'PRO') applyHardware(); else releaseHardware();
+  if (m === 'PORTRAIT') toast('Ketuk subjek untuk fokus');
+  syncUI();
+}
+function setFilter(i) {
+  i = (i + FILTERS.length) % FILTERS.length; if (i === S.filter) return;
+  S.prevFilter = S.filter; S.filter = i; S.filterAt = performance.now();
+  $$('#filters button').forEach((b,j) => b.classList.toggle('on', i===j));
+  glassFade(); toast(FILTERS[i]); syncUI();
+}
+
+/* ---- Pro mode ---- */
+function updatePro() {
+  const out = (id, txt) => $(id).nextElementSibling.textContent = txt;
+  const den = SHUTTERS[+$('#shut').value];
+  out('#iso', $('#iso').value); out('#shut', den === 1 ? '1 s' : `1/${den}`);
+  out('#wb', $('#wb').value + 'K'); out('#focus', S.af ? 'Auto' : $('#focus').value + '%');
+  const hw = ['iso','exposureTime','colorTemperature','focusDistance'].filter(k => S.hw[k]).length;
+  $('#proNote').textContent = (hw ? `${hw}/4 kontrol memakai hardware, sisanya simulasi.` : 'Kontrol disimulasikan (browser tidak membuka sensor).') + ' *ProRAW = PNG, bukan RAW asli.';
+}
+async function applyHardware() {
+  const track = !S.demo && S.stream?.getVideoTracks()[0]; if (!track) return;
+  const c = S.hw.caps || {}, a = {};
+  const fit = (k, v) => clamp(v, c[k].min, c[k].max);
+  const manual = (k) => c[k]?.includes?.('manual');
+  if ((c.iso || c.exposureTime) && manual('exposureMode')) a.exposureMode = 'manual';
+  if (c.iso) a.iso = fit('iso', +$('#iso').value);
+  if (c.exposureTime) a.exposureTime = fit('exposureTime', 10000/SHUTTERS[+$('#shut').value]); // satuan 100µs
+  if (c.colorTemperature) { if (manual('whiteBalanceMode')) a.whiteBalanceMode = 'manual'; a.colorTemperature = fit('colorTemperature', +$('#wb').value); }
+  if (c.focusMode) a.focusMode = S.af ? 'continuous' : 'manual';
+  if (c.focusDistance && !S.af) a.focusDistance = c.focusDistance.min + (c.focusDistance.max-c.focusDistance.min)*$('#focus').value/100;
+  if (Object.keys(a).length) await track.applyConstraints({advanced:[a]}).catch(() => { S.hw = {torch:S.hw.torch, caps:{}}; updatePro(); });
+}
+function releaseHardware() {
+  const track = !S.demo && S.stream?.getVideoTracks()[0], c = S.hw.caps || {}, a = {};
+  for (const k of ['exposureMode','whiteBalanceMode','focusMode']) if (c[k]?.includes?.('continuous')) a[k] = 'continuous';
+  if (track && Object.keys(a).length) track.applyConstraints({advanced:[a]}).catch(()=>{});
+}
+
+/* ================= Galeri ================= */
+function addItem(it) {
+  S.items.unshift(it); S.cur = 0;
+  const img = new Image(); img.src = it.poster || it.url; $('#thumb').replaceChildren(img);
+}
+let playing = 0;
+function showItem() {
+  playing++;
+  const it = S.items[S.cur], stage = $('#stage'); stage.replaceChildren();
+  $('#gCount').textContent = it ? `${S.cur+1} / ${S.items.length}` : 'Galeri';
+  $('#meta').textContent = it ? it.info + (it.frames ? ' · tahan untuk putar' : '') : 'Belum ada foto';
+  $('#gSave').hidden = $('#gDelete').hidden = !it;
+  $('#gSaveLive').hidden = !it?.frames;
+  $('#strip').replaceChildren(...S.items.map((x,i) => { const im = new Image(); im.src = x.poster || x.url; im.className = i===S.cur?'on':''; im.onclick = () => { S.cur=i; showItem(); }; return im; }));
+  if (!it) return;
+  const el = document.createElement(it.type === 'video' ? 'video' : 'img');
+  el.src = it.url; if (it.type === 'video') { el.controls = true; el.playsInline = true; el.poster = it.poster; }
+  stage.append(el);
+  if (it.frames) { const b = document.createElement('div'); b.id='gLive'; b.className='pill glass'; b.textContent='◎ LIVE'; stage.append(b); }
+}
+async function playLive(it, canvas) {
+  const id = ++playing, f = it.frames; if (!f?.length) return;
+  canvas.width = f[0].bmp.width; canvas.height = f[0].bmp.height;
+  const x = canvas.getContext('2d'), t0 = performance.now(), start = f[0].t, dur = f[f.length-1].t - start;
+  let i = 0;
+  while (id === playing) {
+    const t = performance.now() - t0;
+    while (i < f.length-1 && f[i+1].t - start <= t) i++;
+    x.drawImage(f[i].bmp, 0, 0, canvas.width, canvas.height);
+    if (t > dur) break;
+    await new Promise(requestAnimationFrame);
+  }
+}
+async function download(blob, name) {
+  if (window.Capacitor?.isNativePlatform?.()) {      // di APK: tulis file lalu buka menu Bagikan
+    try {
+      const {Filesystem, Share} = window.Capacitor.Plugins;
+      const data = await new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result.split(',')[1]); f.onerror = no; f.readAsDataURL(blob); });
+      const {uri} = await Filesystem.writeFile({path:name, data, directory:'CACHE'});
+      await Share.share({files:[uri]});
+    } catch (e) { if (!/cancel/i.test(e.message)) toast('Gagal menyimpan: ' + e.message); }
+    return;
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+async function saveLiveClip() {
+  const it = S.items[S.cur], c = mkCanvas(2,2);
+  if (!it?.frames?.length || !window.MediaRecorder || !c.captureStream) return toast('Tidak didukung');
+  c.width = it.frames[0].bmp.width; c.height = it.frames[0].bmp.height;
+  c.getContext('2d').drawImage(it.frames[0].bmp,0,0);
+  const rec = new MediaRecorder(c.captureStream(30)), chunks = [];
+  rec.ondataavailable = e => chunks.push(e.data);
+  const done = new Promise(r => rec.onstop = r);
+  toast('Membuat klip...'); rec.start(); await playLive(it, c); rec.stop(); await done;
+  const type = rec.mimeType || 'video/webm';
+  download(new Blob(chunks,{type}), `live-${Date.now()}.${type.includes('mp4')?'mp4':'webm'}`);
+}
+
+/* ================= Event ================= */
+function swipe(el, onSwipe, onTap) {
+  let x = null, y = 0;
+  el.addEventListener('pointerdown', e => { x = e.clientX; y = e.clientY; });
+  el.addEventListener('pointercancel', () => x = null);
+  el.addEventListener('pointerup', e => {
+    if (x === null) return;
+    const dx = e.clientX - x, dy = e.clientY - y; x = null;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) onSwipe(dx < 0 ? 1 : -1);
+    else if (Math.hypot(dx,dy) < 8) onTap?.(e);
+  });
+}
+function bind() {
+  $('#modeTrack').append(...MODES.map(m => { const b = document.createElement('button'); b.textContent = m; b.className='press'; b.dataset.mode = m; return b; }));
+  let sx = 0, dragged = false;
+  $('#modes').addEventListener('pointerdown', e => { sx = e.clientX; dragged = false; });
+  $('#modes').addEventListener('pointerup', e => {
+    const dx = e.clientX - sx;
+    if (Math.abs(dx) > 28) { dragged = true; setMode(MODES[clamp(MODES.indexOf(S.mode) + (dx<0?1:-1), 0, 5)]); }
+    else { const b = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-mode]'); if (b) setMode(b.dataset.mode); }
+  });
+  FILTERS.forEach((name,i) => {
+    const b = document.createElement('button'); b.className = 'press' + (i?'':' on'); b.innerHTML = `<i style="filter:${SWATCH[i]}"></i>${name}`;
+    b.onclick = () => setFilter(i); $('#filters').append(b);
+  });
+  swipe(view, dir => setFilter(S.filter + dir), e => {
+    $('#filterPanel').hidden = true; syncUI();
+    if (S.mode === 'PORTRAIT') { const r = view.getBoundingClientRect(); S.focusPt = [(e.clientX-r.left)/r.width, (e.clientY-r.top)/r.height]; }
+  });
+
+  // pantulan cahaya mengikuti jari
+  const light = e => { const g = e.target.closest?.('.glass'); if (!g) return; const r = g.getBoundingClientRect();
+    g.style.setProperty('--mx', (e.clientX-r.left)+'px'); g.style.setProperty('--my', (e.clientY-r.top)+'px'); };
+  addEventListener('pointerdown', light); addEventListener('pointermove', light);
+
+  $('#shutter').onclick = async () => {
+    const rp = document.createElement('i'); rp.className = 'ripple'; $('#shutter').append(rp); setTimeout(()=>rp.remove(), 750); buzz();
+    if (S.busy || !ready()) return;
+    S.busy = true;
+    try {
+      if (S.mode === 'VIDEO') await toggleRecord();
+      else { $('#shutter').disabled = true; await takePhoto(); }
+    } catch (err) { console.error(err); toast('Gagal: ' + err.message); }
+    finally { S.busy = false; collecting = null; $('#shutter').disabled = false; $('#processing').hidden = true; $('#flash').style.opacity = 0; }
+  };
+  $('#flashBtn').onclick = () => { S.flash = (S.flash+1)%3; const n=['OFF','ON','AUTO'][S.flash];
+    $('#flashBtn small').textContent = n; $('#flashBtn').classList.toggle('on', S.flash>0); toast('Flash ' + n); };
+  const toggleNight = () => {
+    if (S.mode === 'NIGHT') setMode('PHOTO'), S.nightUser = false;
+    else if (['PHOTO','LIVE'].includes(S.mode)) S.nightUser = !nightOn();
+    else return setMode('NIGHT');
+    syncUI();
+  };
+  $('#nightBtn').onclick = toggleNight; $('#nightPill').onclick = toggleNight;
+  $('#liveBtn').onclick = () => {
+    if (S.mode === 'LIVE') { S.live = false; setMode('PHOTO'); } else S.live = !S.live;
+    toast(S.live ? 'Live Photo ON' : 'Live Photo OFF'); syncUI();
+  };
+  $('#stabBtn').onclick = () => { S.stab = !S.stab; resetEIS(); toast('Stabilization ' + (S.stab?'ON':'OFF')); syncUI(); };
+  $('#filterBtn').onclick = () => { $('#filterPanel').hidden = !$('#filterPanel').hidden; syncUI(); };
+  $$('#zoom button').forEach(b => b.onclick = () => { S.zoom = +b.dataset.z; resetEIS(); $$('#zoom button').forEach(x => x.classList.toggle('on', x===b)); });
+  $('#nightDur').oninput = e => { $('#nightOut').textContent = e.target.value + ' s'; syncUI(); };
+  ['#iso','#shut','#wb','#focus'].forEach(id => { $(id).oninput = updatePro; $(id).onchange = applyHardware; });
+  $('#afBtn').onclick = () => { S.af = !S.af; $('#afBtn').classList.toggle('on', S.af); $('#afBtn').textContent = S.af?'AF':'MF'; $('#focus').disabled = S.af; updatePro(); applyHardware(); };
+  for (const key of ['fmt','mp']) $$(`[data-${key}]`).forEach(b => b.onclick = () => {
+    S[key] = key === 'mp' ? +b.dataset.mp : b.dataset.fmt;
+    $$(`[data-${key}]`).forEach(x => x.classList.toggle('on', x===b));
+    if (key === 'mp' && S.mp > 12) toast('Upscale, dibatasi ±16MP');
+  });
+  $('#flip').onclick = async () => {
+    if (S.demo) return toast('Mode demo');
+    const old = S.facing; S.facing = old === 'user' ? 'environment' : 'user'; glassFade(); resetEIS();
+    try { await startCamera(); } catch { S.facing = old; await startCamera().catch(()=>{}); toast('Kamera lain tidak tersedia'); }
+  };
+
+  $('#thumb').onclick = () => { if (S.rec) return; showItem(); $('#gallery').classList.remove('closed'); };
+  $('#gClose').onclick = () => { playing++; $('#stage video')?.pause(); $('#gallery').classList.add('closed'); };
+  $('#gDelete').onclick = () => {
+    const [it] = S.items.splice(S.cur,1); if (!it) return;
+    playing++; URL.revokeObjectURL(it.url); it.frames?.forEach(f => f.bmp.close());
+    S.cur = clamp(S.cur, 0, Math.max(0, S.items.length-1));
+    const first = S.items[0]; if (first) { const im = new Image(); im.src = first.poster || first.url; $('#thumb').replaceChildren(im); } else $('#thumb').replaceChildren();
+    showItem();
+  };
+  $('#gSave').onclick = async () => {
+    const it = S.items[S.cur], name = `kamera-${Date.now()}.${it.ext}`, file = new File([it.blob], name, {type:it.blob.type});
+    if (navigator.canShare?.({files:[file]}) && matchMedia('(pointer:coarse)').matches) navigator.share({files:[file]}).catch(()=>{});
+    else download(it.blob, name);
+  };
+  $('#gSaveLive').onclick = saveLiveClip;
+
+  // tahan untuk memutar Live Photo, geser untuk pindah foto
+  const stage = $('#stage'); let hold;
+  const stop = () => { clearTimeout(hold); const c = stage.querySelector('canvas'); if (c) { playing++; c.remove(); } };
+  stage.addEventListener('pointerdown', () => {
+    const it = S.items[S.cur]; if (!it?.frames) return;
+    hold = setTimeout(() => { const c = document.createElement('canvas'); stage.append(c); stage.append($('#gLive')); buzz(); playLive(it, c); }, 300);
+  });
+  ['pointerup','pointercancel','pointerleave'].forEach(n => stage.addEventListener(n, stop));
+  stage.addEventListener('contextmenu', e => e.preventDefault());
+  swipe(stage, d => { const n = clamp(S.cur+d, 0, S.items.length-1); if (n !== S.cur && n >= 0) { S.cur = n; showItem(); } });
+
+  $('#startCam').onclick = async () => {
+    try { await startCamera(); $('#start').hidden = true; }
+    catch (e) { $('#startErr').textContent = 'Kamera tidak bisa dibuka: ' + e.message; }
+  };
+  $('#startDemo').onclick = () => { S.demo = true; S.hw = {}; $('#start').hidden = true; updatePro(); };
+  addEventListener('resize', () => { resize(); placePanels(); });
+}
+
+try {
+  R = createRenderer(view);
+  capCanvas = mkCanvas(2,2); capR = createRenderer(capCanvas);
+  bind(); resize(); updatePro(); setMode('PHOTO'); requestAnimationFrame(loop);
+} catch (e) { console.error(e); $('#startErr').textContent = e.message; }
+</script>
+</body>
+</html>
